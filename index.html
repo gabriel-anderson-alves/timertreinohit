@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cronômetro HIIT - Treino na Esteira</title>
+        <meta name="theme-color" content="#0f172a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="HIIT Timer">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+    <link rel="apple-touch-icon" href="/icon-192.png">
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-color: #f8fafc;
+            --accent-green: #10b981;
+            --accent-orange: #f97316;
+            --accent-red: #dc2626;
+            --accent-blue: #3b82f6;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 16px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 420px;
+            background-color: var(--card-bg);
+            border-radius: 20px;
+            padding: 24px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 1.4rem;
+            margin-bottom: 8px;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .mode-select {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .btn-mode {
+            flex: 1;
+            padding: 10px 4px;
+            border: 2px solid #334155;
+            background-color: transparent;
+            color: var(--text-color);
+            border-radius: 10px;
+            font-weight: bold;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .btn-mode.active {
+            border-color: var(--accent-blue);
+            background-color: #1e3a8a;
+        }
+
+        .phase-badge {
+            display: inline-block;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 1.1rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            margin-bottom: 12px;
+            letter-spacing: 1px;
+        }
+
+        .phase-corrida { background-color: var(--accent-red); color: white; }
+        .phase-caminhada { background-color: var(--accent-green); color: white; }
+        .phase-aquecimento { background-color: var(--accent-blue); color: white; }
+
+        .timer-display {
+            font-size: 4.5rem;
+            font-weight: 900;
+            font-variant-numeric: tabular-nums;
+            margin: 10px 0;
+            line-height: 1;
+        }
+
+        .info-card {
+            background-color: #0f172a;
+            border-radius: 12px;
+            padding: 12px;
+            margin: 16px 0;
+            font-size: 0.95rem;
+        }
+
+        .info-card div {
+            margin: 4px 0;
+        }
+
+        .controls {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .btn-action {
+            flex: 1;
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .btn-start { background-color: var(--accent-green); color: white; }
+        .btn-pause { background-color: var(--accent-orange); color: white; }
+        .btn-reset { background-color: #64748b; color: white; }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background-color: #334155;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 16px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background-color: var(--accent-blue);
+            transition: width 0.3s linear;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Cronômetro HIIT</h1>
+    
+    <!-- Seletor de Duração -->
+    <div class="mode-select">
+        <button class="btn-mode" id="btn10" onclick="setMode(10)">10 Minutos</button>
+        <button class="btn-mode active" id="btn15" onclick="setMode(15)">15 Minutos</button>
+        <button class="btn-mode" id="btn21" onclick="setMode(21)">21 Minutos</button>
+    </div>
+
+    <!-- Indicador da Fase -->
+    <div id="phaseBadge" class="phase-badge phase-aquecimento">Pronto para Começar</div>
+
+    <!-- Cronômetro de Fase -->
+    <div class="timer-display" id="timeDisplay">01:00</div>
+
+    <!-- Detalhes do Exercício -->
+    <div class="info-card">
+        <div><strong>Série Atual:</strong> <span id="seriesInfo">Aguardando...</span></div>
+        <div><strong>Intensidade Target:</strong> <span id="zoneInfo">-</span></div>
+        <div><strong>Tempo Total Decorrido:</strong> <span id="totalTimeInfo">00:00</span></div>
+    </div>
+
+    <!-- Barra de Progresso Geral -->
+    <div class="progress-bar">
+        <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <!-- Botoes de Controle -->
+    <div class="controls">
+        <button class="btn-action btn-start" id="startBtn" onclick="toggleTimer()">Iniciar</button>
+        <button class="btn-action btn-reset" onclick="resetTimer()">Resetar</button>
+    </div>
+</div>
+
+<script>
+    // Estrutura dos Treinos (em blocos de 60 segundos)
+    const workouts = {
+        10: [
+            { type: "aquecimento", label: "Trotinho Leve (Aquecimento)", zone: "Zona 2 (PSE 3-4)", color: "phase-aquecimento" },
+            { type: "corrida", label: "Série 1: Corrida Forte", zone: "Zona 4 (PSE 7-8)", color: "phase-corrida" },
+            { type: "caminhada", label: "Pausa Ativa Série 1", zone: "Zona 1 (PSE 1-2)", color: "phase-caminhada" },
+            { type: "corrida", label: "Série 2: SPRINT MÁXIMO (Pico 1)", zone: "Zona 5 (PSE 9-10)", color: "phase-corrida" },
+            { type: "caminhada", label: "Pausa Ativa Série 2", zone: "Zona 1 (PSE 1-2)", color: "phase-caminhada" },
+            { type: "corrida", label: "Série 3: SPRINT MÁXIMO (Pico 2)", zone: "Zona 5 (PSE 9-10)", color: "phase-corrida" },
+            { type: "caminhada", label: "Pausa Ativa Série 3", zone: "Zona 1 (PSE 1-2)", color: "phase-caminhada" },
+            { type: "corrida", label: "Série 4: Corrida Moderada", zone: "Zona 3 (PSE 5-6)", color: "phase-corrida" },
+            { type: "caminhada", label: "Pausa Ativa Série 4", zone: "Zona 1 (PSE 1-2)", color: "phase-caminhada" },
+            { type: "caminhada", label: "Volta à Calma", zone: "Zona 1 (PSE 1-2)", color: "phase-caminhada" }
+        ],
+        15: [
+            { type: "aquecimento", label: "Caminhada Leve", zone: "Zona 1 (PSE 1-2)", color: "phase-caminhada" },
+            { type: "aquecimento", label: "Trotinho Leve", zone: "Zona 2 (PSE 3-4)", color: "phase-aquecimento" },
+            { type: "corrida", label: "Série 1: Corrida Moderada", zone: "Zona 3 (PSE 5-6)", color: "phase-corrida" },
+            { type: "caminhada", label: "Pausa Ativa Série 1", zone: "Zona 1 (PSE 1-2)", color: "phase-caminhada" },
+            { type: "corrida", label: "Série 2: Corrida Forte", zone: "Zona 4 (PSE 7-8)", color: "phase-corrida" },
+            { type: "caminhada", label: "Pausa Ativa Série 2", zone: "Zona 1 (PSE 1-2)", color: "phase-caminhada" },
+            { type: "corrida", label: "Série 3: SPRINT MÁXIMO (Pico 1)", zone: "Zona 5 (PSE 9-10)", color: "phase-corrida" },
+            { type: "caminhada", label: "Pausa Ativa Série 3", zone: "Zona 1 (PSE 1-2)", color: "phase-caminhada" },
+            { type: "corrida", label: "Série 4: SPRINT MÁXIMO (Pico 2)", zone: "Zona 5 (PSE 9-10)", color: "phase-corrida" },
+            { type: "caminhada", label: "Pausa Ativa Série 4", zone: "Zona 1 (PSE 1-2)", color: "phase-caminhada" },
+            { type: "corrida", label: "Série 5: SPRINT MÁXIMO (Pico 3)", zone: "Zona 5 (PSE 9-10)", color: "phase-corrida" },
+            { type: "caminhada", label: "Pausa Ativa Série 5", zone: "Zona 1 (PSE 1-2)", color: "phase-caminhada" },
+            { type: "corrida", label: "Série 6: Corrida Moderada", zone: "Zona 3 (PSE 5-6)", color: "phase-corrida" },
+            { type: "caminhada", label: "Pausa Ativa Série 6", zone: "Zona 1 (PSE 1-2)", color: "phase-caminhada" },
+            { type: "caminhada", label: "Volta à Calma", zone: "Zona 1 (PSE 1-2)", color: "phase-caminhada" }
+        ],
+        21: [
+            { type: "aquecimento", label: "Caminhada Leve", zone: "Zona 1 (PSE 1-2)", color: "phase-caminhada" },
+            { type: "aquecimento", label: "Trotinho Leve", zone: "Zona 2 (PSE 3-4)", color: "phase-aquecimento" },
+            { type: "aquecimento", label: "Caminhada Leve", zone: "Zona 1 (PSE 1-2)", color: "phase-caminhada" },
+            { type: "aquecimento", label: "Trotinho Leve", zone: "Zona 2 (PSE 3-4)", color: "phase-aquecimento" },
+            { type: "corrida", label: "Série 1: Corrida Moderada", zone: "Zona 3 (PSE 5-6)", color: "phase-corrida" },
+            { type: "caminhada", label: "Pausa Ativa Série 1", zone: "Zona 1 (PSE 1-2)", color: "phase-caminhada" },
+            { type: "corrida", label: "Série 2: Corrida Forte", zone: "Zona 4 (PSE 7-8)", color: "phase-corrida" },
+            { type: "caminhada", label: "Pausa Ativa Série 2", zone: "Zona 1 (PSE 1-2)", color: "phase-caminhada" },
+            { type: "corrida", label: "Série 3: Corrida Forte", zone: "Zona 4 (PSE 7-8)", color: "phase-corrida" },
+            { type: "caminhada", label: "Pausa Ativa Série 3", zone: "Zona 1 (PSE 1-2)", color: "phase-caminhada" },
+            { type: "corrida", label: "Série 4: SPRINT MÁXIMO (Pico 1)", zone: "Zona 5 (PSE 9-10)", color: "phase-corrida" },
+            { type: "caminhada", label: "Pausa Ativa Série 4", zone: "Zona 1 (PSE 1-2)", color: "phase-caminhada" },
+            { type: "corrida", label: "Série 5: SPRINT MÁXIMO (Pico 2)", zone: "Zona 5 (PSE 9-10)", color: "phase-corrida" },
+            { type: "caminhada", label: "Pausa Ativa Série 5", zone: "Zona 1 (PSE 1-2)", color: "phase-caminhada" },
+            { type: "corrida", label: "Série 6: SPRINT MÁXIMO (Pico 3)", zone: "Zona 5 (PSE 9-10)", color: "phase-corrida" },
+            { type: "caminhada", label: "Pausa Ativa Série 6", zone: "Zona 1 (PSE 1-2)", color: "phase-caminhada" },
+            { type: "corrida", label: "Série 7: Corrida Forte", zone: "Zona 4 (PSE 7-8)", color: "phase-corrida" },
+            { type: "caminhada", label: "Pausa Ativa Série 7", zone: "Zona 1 (PSE 1-2)", color: "phase-caminhada" },
+            { type: "corrida", label: "Série 8: Corrida Moderada", zone: "Zona 3 (PSE 5-6)", color: "phase-corrida" },
+            { type: "caminhada", label: "Pausa Ativa Série 8", zone: "Zona 1 (PSE 1-2)", color: "phase-caminhada" },
+            { type: "caminhada", label: "Volta à Calma", zone: "Zona 1 (PSE 1-2)", color: "phase-caminhada" }
+        ]
+    };
+
+    let selectedMode = 15;
+    let currentStep = 0;
+    let secondsInStep = 60;
+    let totalSecondsElapsed = 0;
+    let timer = null;
+    let isRunning = false;
+
+    // Gerador de Bip Sonoro (Web Audio API)
+    function playBeep(freq = 880, duration = 0.15) {
+        try {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.frequency.value = freq;
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            gain.gain.exponentialRampToValueAtTime(0.00001, ctx.currentTime + duration);
+            osc.stop(ctx.currentTime + duration);
+        } catch (e) { console.log('Audio error:', e); }
+    }
+
+    function setMode(mode) {
+        if (isRunning) return;
+        selectedMode = mode;
+        document.getElementById('btn10').classList.toggle('active', mode === 10);
+        document.getElementById('btn15').classList.toggle('active', mode === 15);
+        document.getElementById('btn21').classList.toggle('active', mode === 21);
+        resetTimer();
+    }
+
+    function updateDisplay() {
+        const workout = workouts[selectedMode];
+        if (currentStep >= workout.length) {
+            document.getElementById('phaseBadge').innerText = "Treino Concluído!";
+            document.getElementById('phaseBadge').className = "phase-badge phase-caminhada";
+            document.getElementById('timeDisplay').innerText = "00:00";
+            document.getElementById('seriesInfo').innerText = "Parabéns!";
+            document.getElementById('zoneInfo').innerText = "Treino Finalizado com Sucesso";
+            return;
+        }
+
+        const step = workout[currentStep];
+        
+        // Atualiza Badge
+        const badge = document.getElementById('phaseBadge');
+        badge.innerText = step.type.toUpperCase();
+        badge.className = `phase-badge ${step.color}`;
+
+        // Tempo da Fase
+        const mins = Math.floor(secondsInStep / 60).toString().padStart(2, '0');
+        const secs = (secondsInStep % 60).toString().padStart(2, '0');
+        document.getElementById('timeDisplay').innerText = `${mins}:${secs}`;
+
+        // Informações
+        document.getElementById('seriesInfo').innerText = step.label;
+        document.getElementById('zoneInfo').innerText = step.zone;
+
+        // Tempo Total
+        const totalMins = Math.floor(totalSecondsElapsed / 60).toString().padStart(2, '0');
+        const totalSecs = (totalSecondsElapsed % 60).toString().padStart(2, '0');
+        document.getElementById('totalTimeInfo').innerText = `${totalMins}:${totalSecs}`;
+
+        // Barra de Progresso
+        const totalWorkoutSeconds = selectedMode * 60;
+        const progressPercent = (totalSecondsElapsed / totalWorkoutSeconds) * 100;
+        document.getElementById('progressFill').style.width = `${Math.min(progressPercent, 100)}%`;
+    }
+
+    function toggleTimer() {
+        const btn = document.getElementById('startBtn');
+        if (isRunning) {
+            clearInterval(timer);
+            isRunning = false;
+            btn.innerText = "Continuar";
+            btn.className = "btn-action btn-start";
+        } else {
+            isRunning = true;
+            btn.innerText = "Pausar";
+            btn.className = "btn-action btn-pause";
+            
+            // Toca um bip inicial para confirmar áudio
+            playBeep(440, 0.1);
+
+            timer = setInterval(() => {
+                secondsInStep--;
+                totalSecondsElapsed++;
+
+                // Bip nos últimos 3 segundos
+                if (secondsInStep <= 3 && secondsInStep > 0) {
+                    playBeep(600, 0.1);
+                }
+
+                if (secondsInStep < 0) {
+                    currentStep++;
+                    secondsInStep = 60;
+                    playBeep(1200, 0.3); // Bip mais agudo na troca de fase
+                }
+
+                updateDisplay();
+
+                if (currentStep >= workouts[selectedMode].length) {
+                    clearInterval(timer);
+                    isRunning = false;
+                    btn.innerText = "Reiniciar";
+                    btn.className = "btn-action btn-start";
+                }
+            }, 1000);
+        }
+    }
+
+    function resetTimer() {
+        clearInterval(timer);
+        isRunning = false;
+        currentStep = 0;
+        secondsInStep = 60;
+        totalSecondsElapsed = 0;
+        
+        const btn = document.getElementById('startBtn');
+        btn.innerText = "Iniciar";
+        btn.className = "btn-action btn-start";
+
+        updateDisplay();
+    }
+
+    // Inicialização
+    updateDisplay();
+</script>
+
+
+<script>
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('/sw.js')
+                .catch(err => console.error('SW registration failed:', err));
+        });
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+{
+  "name": "Cronômetro HIIT - Treino na Esteira",
+  "short_name": "HIIT Timer",
+  "description": "Cronômetro de treino intervalado HIIT com alertas sonoros e modos de 10, 15 e 21 minutos.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
